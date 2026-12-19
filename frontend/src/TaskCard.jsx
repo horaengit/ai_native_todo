@@ -27,8 +27,8 @@ export default function TaskCard({ todo, onToggle, onUpdate, onRemove }) {
         <TaskForm
           initial={todo}
           submitLabel="저장"
-          onSubmit={(values) => {
-            onUpdate(values);
+          onSubmit={async (values) => {
+            await onUpdate(values);
             closeForm();
           }}
           onCancel={closeForm}
@@ -38,9 +38,9 @@ export default function TaskCard({ todo, onToggle, onUpdate, onRemove }) {
   }
 
   return (
-    <li className={todo.done ? 'task-card is-done' : 'task-card'}>
+    <li className={todo.completed ? 'task-card is-done' : 'task-card'}>
       <label className="task-label">
-        <input type="checkbox" checked={todo.done} onChange={onToggle} />
+        <input type="checkbox" checked={todo.completed} onChange={onToggle} />
         <span className="task-text">
           <span className="task-title">{todo.title}</span>
           {todo.dueAt && (

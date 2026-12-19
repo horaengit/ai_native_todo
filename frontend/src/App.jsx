@@ -1,23 +1,70 @@
 import { useEffect, useRef, useState } from 'react';
+import { createTodo, deleteTodo, fetchTodos, updateTodo } from './api.js';
 import CompletionMeter from './CompletionMeter.jsx';
-import { loadTodos, saveTodos } from './storage.js';
 import TaskCard from './TaskCard.jsx';
 import TaskForm from './TaskForm.jsx';
-import { addTodo, removeTodo, toggleTodo, updateTodo } from './todos.js';
+import { prependTodo, removeTodo, replaceTodo } from './todos.js';
 
 export default function App() {
-  const [todos, setTodos] = useState(loadTodos);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [todos, setTodos] = useState([]);
+  const [status, setStatus] = useState('loading'); // loading | ready | failed
+  const [error, setError] = useState('');
   const heading = useRef(null);
+  const lastLoad = useRef(0);
+
+  async function load() {
+    const current = ++lastLoad.current;
+    setStatus('loading');
+    setError('');
+    try {
+      const loaded = await fetchTodos();
+      // 늦게 도착한 이전 응답이 최신 목록을 덮어쓰지 않게 한다.
+      if (current !== lastLoad.current) return;
+      setTodos(loaded);
+      setStatus('ready');
+    } catch (failure) {
+      if (current !== lastLoad.current) return;
+      setStatus('failed');
+      setError(failure.message);
+    }
+  }
 
   useEffect(() => {
-    setSaveFailed(!saveTodos(todos));
-  }, [todos]);
+    load();
+  }, []);
 
-  function handleRemove(id) {
-    setTodos((prev) => removeTodo(prev, id));
-    // 삭제한 버튼과 함께 키보드 위치가 사라지지 않도록 제목으로 옮긴다.
-    heading.current.focus();
+  async function handleCreate(values) {
+    const created = await createTodo(values);
+    setError('');
+    // 목록을 아직 받지 못했다면 새 할 일만 보이지 않도록 전체를 다시 받는다.
+    if (status === 'ready') setTodos((prev) => prependTodo(prev, created));
+    else load();
+  }
+
+  async function handleUpdate(id, changes) {
+    const updated = await updateTodo(id, changes);
+    setError('');
+    setTodos((prev) => replaceTodo(prev, updated));
+  }
+
+  async function handleToggle(todo) {
+    try {
+      await handleUpdate(todo.id, { completed: !todo.completed });
+    } catch (failure) {
+      setError(failure.message);
+    }
+  }
+
+  async function handleRemove(id) {
+    try {
+      await deleteTodo(id);
+      setError('');
+      setTodos((prev) => removeTodo(prev, id));
+      // 삭제한 버튼과 함께 키보드 위치가 사라지지 않도록 제목으로 옮긴다.
+      heading.current.focus();
+    } catch (failure) {
+      setError(failure.message);
+    }
   }
 
   return (
@@ -26,24 +73,38 @@ export default function App() {
 
       {todos.length > 0 && <CompletionMeter todos={todos} />}
 
-      <TaskForm submitLabel="추가" onSubmit={(values) => setTodos((prev) => addTodo(prev, values))} />
+      <TaskForm submitLabel="추가" onSubmit={handleCreate} />
 
-      {saveFailed && (
+      {error && (
         <p className="error" role="alert">
-          브라우저에 저장하지 못했습니다. 새로고침하면 변경한 내용이 사라질 수 있습니다.
+          {error}
+          {status === 'failed' && (
+            <button
+              type="button"
+              onClick={() => {
+                heading.current.focus();
+                load();
+              }}
+            >
+              다시 시도
+            </button>
+          )}
         </p>
       )}
 
-      {todos.length === 0 ? (
+      {status === 'loading' && todos.length === 0 && <p className="empty">할 일을 불러오는 중입니다.</p>}
+      {status === 'ready' && todos.length === 0 && (
         <p className="empty">아직 할 일이 없습니다. 위에서 첫 할 일을 추가해 보세요.</p>
-      ) : (
+      )}
+
+      {todos.length > 0 && (
         <ul className="task-list">
           {todos.map((todo) => (
             <TaskCard
               key={todo.id}
               todo={todo}
-              onToggle={() => setTodos((prev) => toggleTodo(prev, todo.id))}
-              onUpdate={(values) => setTodos((prev) => updateTodo(prev, todo.id, values))}
+              onToggle={() => handleToggle(todo)}
+              onUpdate={(values) => handleUpdate(todo.id, values)}
               onRemove={() => handleRemove(todo.id)}
             />
           ))}

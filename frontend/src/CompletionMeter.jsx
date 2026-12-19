@@ -6,7 +6,7 @@ const MAX_SEGMENTS = 30;
 // 할 일 하나가 칸 하나이며, 칸의 순서는 목록의 순서와 같다.
 export default function CompletionMeter({ todos }) {
   const rate = completionRate(todos);
-  const doneCount = todos.filter((todo) => todo.done).length;
+  const doneCount = todos.filter((todo) => todo.completed).length;
 
   return (
     <div className="completion">
@@ -22,7 +22,7 @@ export default function CompletionMeter({ todos }) {
         aria-valuenow={rate}
       >
         {todos.length <= MAX_SEGMENTS ? (
-          todos.map((todo) => <span key={todo.id} className={todo.done ? 'segment is-done' : 'segment'} />)
+          todos.map((todo) => <span key={todo.id} className={todo.completed ? 'segment is-done' : 'segment'} />)
         ) : (
           <span className="segment">
             <span className="segment-fill" style={{ width: `${rate}%` }} />
