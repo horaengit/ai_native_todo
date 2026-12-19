@@ -1,0 +1,10 @@
+# 환경변수 (비밀 값)
+.env
+.env.*
+!.env.example
+
+# 의존성·빌드 결과
+node_modules/
+dist/
+__pycache__/
+.venv/
