@@ -14,9 +14,10 @@ AI 기능을 중심에 둔 할 일 관리 웹 앱입니다. 요구사항은 `doc
 
 ## 현재 상태
 
-- `frontend/`: 할 일 CRUD와 완료율이 동작합니다.
-- `backend/`, `supabase/`: 비어 있습니다.
-- `docs/`의 명세는 **승인 대기** 상태입니다. 사용자가 승인하기 전에는 `docs/tasks.md`의 T-02 이후 작업을 시작하지 않습니다.
+- 화면에서 API를 거쳐 할 일 CRUD와 완료율이 동작합니다(T-07까지 완료).
+- 데이터는 백엔드 메모리에만 있어 **서버를 재시작하면 사라집니다.**
+- `supabase/`는 비어 있습니다. 다음 작업은 `docs/tasks.md`의 T-08입니다.
+- 명세는 승인됐습니다. DB의 SQL 실행은 별도 승인이 필요합니다.
 
 ## 기술 스택과 구조
 
@@ -29,11 +30,24 @@ AI 기능을 중심에 둔 할 일 관리 웹 앱입니다. 요구사항은 `doc
 
 배포는 Vercel을 사용합니다. 요청 흐름은 React → FastAPI(Router → Service → Repository) → Supabase이며, 브라우저는 DB에 직접 접근하지 않습니다.
 
-프론트엔드에서 목록을 바꾸는 로직은 `src/todos.js`의 순수 함수에, 저장은 `src/storage.js`에만 둡니다. 지금은 `localStorage`를 쓰고 백엔드가 생기면 `storage.js`를 API 호출로 바꿉니다.
+- 프론트엔드에서 목록을 바꾸는 로직은 `src/todos.js`의 순수 함수에 둡니다. API 호출과 형식 변환(`dueAt` ↔ `due_at`)은 `src/api.js`에만 둡니다.
+- 백엔드의 저장소 계약은 `app/repositories/base.py`에 있습니다. 새 저장소는 이 계약을 구현해 `create_app()`에 넘기고, 연결에 실패하면 `RepositoryUnavailable`을 발생시킵니다(503 응답).
 
 ## 명령어
 
-`frontend/`에서 실행합니다. 린트와 타입 검사 명령은 아직 없습니다.
+화면을 쓰려면 백엔드와 프론트엔드 서버를 모두 실행해야 합니다. 린트와 타입 검사 명령은 아직 없습니다.
+
+`backend/`에서 실행합니다(Windows PowerShell 기준).
+
+```powershell
+py -3.12 -m venv .venv                                           # 가상환경 생성(처음 한 번)
+.venv\Scripts\python -m pip install -r requirements-dev.txt     # 패키지 설치
+.venv\Scripts\python -m uvicorn app.main:app --reload           # 개발 서버 실행(포트 8000)
+.venv\Scripts\python -m pytest                                  # 전체 테스트
+.venv\Scripts\python -m pytest -k unknown_id                    # 이름으로 골라 테스트 하나만 실행
+```
+
+`frontend/`에서 실행합니다.
 
 ```bash
 npm install                                  # 패키지 설치
