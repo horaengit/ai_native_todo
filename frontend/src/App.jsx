@@ -1,31 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import CompletionMeter from './CompletionMeter.jsx';
 import { loadTodos, saveTodos } from './storage.js';
-import TodoForm from './TodoForm.jsx';
-import TodoItem from './TodoItem.jsx';
-import { addTodo, completionRate, removeTodo, toggleTodo, updateTodo } from './todos.js';
+import TaskCard from './TaskCard.jsx';
+import TaskForm from './TaskForm.jsx';
+import { addTodo, removeTodo, toggleTodo, updateTodo } from './todos.js';
 
 export default function App() {
   const [todos, setTodos] = useState(loadTodos);
   const [saveFailed, setSaveFailed] = useState(false);
-  const rate = completionRate(todos);
-  const remaining = todos.filter((todo) => !todo.done).length;
+  const heading = useRef(null);
 
   useEffect(() => {
     setSaveFailed(!saveTodos(todos));
   }, [todos]);
 
+  function handleRemove(id) {
+    setTodos((prev) => removeTodo(prev, id));
+    // 삭제한 버튼과 함께 키보드 위치가 사라지지 않도록 제목으로 옮긴다.
+    heading.current.focus();
+  }
+
   return (
     <main>
-      <header>
-        <h1>할 일</h1>
-        {todos.length > 0 && <p>{remaining}개 남음 · 완료율 {rate}%</p>}
-      </header>
+      <h1 ref={heading} tabIndex={-1}>My ToDo</h1>
 
-      {todos.length > 0 && (
-        <progress className="completion" value={rate} max="100" aria-label="완료율" />
-      )}
+      {todos.length > 0 && <CompletionMeter todos={todos} />}
 
-      <TodoForm submitLabel="추가" onSubmit={(values) => setTodos((prev) => addTodo(prev, values))} />
+      <TaskForm submitLabel="추가" onSubmit={(values) => setTodos((prev) => addTodo(prev, values))} />
 
       {saveFailed && (
         <p className="error" role="alert">
@@ -36,14 +37,14 @@ export default function App() {
       {todos.length === 0 ? (
         <p className="empty">아직 할 일이 없습니다. 위에서 첫 할 일을 추가해 보세요.</p>
       ) : (
-        <ul className="todo-list">
+        <ul className="task-list">
           {todos.map((todo) => (
-            <TodoItem
+            <TaskCard
               key={todo.id}
               todo={todo}
               onToggle={() => setTodos((prev) => toggleTodo(prev, todo.id))}
               onUpdate={(values) => setTodos((prev) => updateTodo(prev, todo.id, values))}
-              onRemove={() => setTodos((prev) => removeTodo(prev, todo.id))}
+              onRemove={() => handleRemove(todo.id)}
             />
           ))}
         </ul>

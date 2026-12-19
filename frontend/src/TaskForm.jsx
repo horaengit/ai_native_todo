@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 
 // 추가와 수정에 함께 쓰는 입력 폼
-export default function TodoForm({ initial, submitLabel, onSubmit, onCancel }) {
+export default function TaskForm({ initial, submitLabel, onSubmit, onCancel }) {
   const id = useId();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [dueAt, setDueAt] = useState(initial?.dueAt ?? '');
@@ -20,13 +20,21 @@ export default function TodoForm({ initial, submitLabel, onSubmit, onCancel }) {
   }
 
   return (
-    <form className="todo-form" onSubmit={handleSubmit}>
+    <form
+      className="task-form"
+      noValidate
+      onSubmit={handleSubmit}
+      onKeyDown={(event) => {
+        // 한글 조합을 취소하는 Esc는 수정 취소로 처리하지 않는다.
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) onCancel?.();
+      }}
+    >
       <div className="field field-title">
         <label htmlFor={`${id}-title`}>할 일</label>
         <input
           id={`${id}-title`}
           value={title}
-          autoFocus
+          autoFocus={Boolean(initial)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => {
